@@ -17,18 +17,24 @@
  */
 package org.teiid.oauth;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.text.MessageFormat;
-import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Scanner;
 
 import org.apache.cxf.jaxrs.client.WebClient;
-import org.apache.cxf.jaxrs.provider.FormEncodingProvider;
-import org.apache.cxf.rs.security.oauth.client.OAuthClientUtils;
 import org.apache.cxf.rs.security.oauth2.common.AccessTokenGrant;
 import org.apache.cxf.rs.security.oauth2.common.ClientAccessToken;
 import org.apache.cxf.rs.security.oauth2.grants.code.AuthorizationCodeGrant;
+import org.teiid.core.util.OAuth1Util;
+import org.teiid.core.util.ObjectConverterUtil;
 
 @SuppressWarnings("nls")
 public class OAuthUtil {
@@ -87,22 +93,22 @@ public class OAuthUtil {
 
         String consumerKey = getInput(in, "Enter the Consumer Key = ");
         String consumerSecret = getInput(in, "Enter the Consumer Secret = ");
-        OAuthClientUtils.Consumer consumer = new OAuthClientUtils.Consumer(consumerKey,consumerSecret);
 
         String requestURL = getInput(in, "Enter the Request Token URL = ");
 
-        FormEncodingProvider<?> provider = new FormEncodingProvider<Object>();
-        provider.setConsumeMediaTypes(Arrays.asList("text/html"));
-
-        WebClient client = WebClient.create(requestURL, Arrays.asList(provider));
-
-        OAuthClientUtils.Token requestToken = OAuthClientUtils.getRequestToken(client, consumer, new URI("oob"), null);
-        System.out.println("Request Token  = " + requestToken.getToken() + " secret = " + requestToken.getSecret());
+        Map<String, String> callback = new LinkedHashMap<String, String>();
+        callback.put(OAuth1Util.OAUTH_CALLBACK, "oob");
+        Map<String, String> requestToken = postForToken(requestURL, OAuth1Util.createAuthorizationHeader(
+                consumerKey, consumerSecret, null, null, "POST", requestURL, callback));
+        String requestTokenValue = requestToken.get(OAuth1Util.OAUTH_TOKEN);
+        String requestTokenSecret = requestToken.get(OAuth1Util.OAUTH_TOKEN_SECRET);
+        System.out.println("Request Token  = " + requestTokenValue + " secret = " + requestTokenSecret);
         System.out.println("");
 
         String authorizeURL = getInput(in, "Enter the User Authorization URL = ");
 
-        URI authenticateURL = OAuthClientUtils.getAuthorizationURI(authorizeURL, requestToken.getToken());
+        URI authenticateURL = new URI(authorizeURL + (authorizeURL.indexOf('?') < 0 ? "?" : "&")
+                + OAuth1Util.OAUTH_TOKEN + "=" + OAuth1Util.encode(requestTokenValue));
 
         System.out.println("Cut & Paste the URL in a web browser, and Authticate");
         System.out.println("Authorize URL  = " + authenticateURL);
@@ -111,16 +117,47 @@ public class OAuthUtil {
         String authCode = getInput(in, "Enter Token Secret (Auth Code, Pin) from previous step = ");
 
         String accessTokenURL = getInput(in, "Enter the Access Token URL = ");
-        client = WebClient.create(accessTokenURL, Arrays.asList(provider));
 
-        OAuthClientUtils.Token accessToken = OAuthClientUtils.getAccessToken(client, consumer,requestToken, authCode);
-        System.out.println("Access Token = " + accessToken.getToken() + " Secret = " + accessToken.getSecret());
+        Map<String, String> verifier = new LinkedHashMap<String, String>();
+        verifier.put(OAuth1Util.OAUTH_VERIFIER, authCode);
+        Map<String, String> accessToken = postForToken(accessTokenURL, OAuth1Util.createAuthorizationHeader(
+                consumerKey, consumerSecret, requestTokenValue, requestTokenSecret, "POST", accessTokenURL, verifier));
+        String accessTokenValue = accessToken.get(OAuth1Util.OAUTH_TOKEN);
+        String accessTokenSecret = accessToken.get(OAuth1Util.OAUTH_TOKEN_SECRET);
+        System.out.println("Access Token = " + accessTokenValue + " Secret = " + accessTokenSecret);
         System.out.println("");
         System.out.println("Add the following XML into your standalone-teiid.xml file in security-domains subsystem,\n"
                 + "and configure data source securty to this domain");
         System.out.println("");
         System.out.println("");
-        System.out.println(MessageFormat.format(OAUTH1_0_DOMAIN, consumerKey, consumerSecret, accessToken.getToken(), accessToken.getSecret()));
+        System.out.println(MessageFormat.format(OAUTH1_0_DOMAIN, consumerKey, consumerSecret, accessTokenValue, accessTokenSecret));
+    }
+
+    /**
+     * POST (with an empty body) to an OAuth 1.0a token endpoint and parse the form encoded response.
+     */
+    private static Map<String, String> postForToken(String url, String authorizationHeader) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        try {
+            connection.setRequestMethod("POST");
+            connection.setDoOutput(true);
+            connection.setFixedLengthStreamingMode(0);
+            connection.setRequestProperty("Authorization", authorizationHeader);
+            connection.setRequestProperty("Accept", "*/*");
+            int status = connection.getResponseCode();
+            InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
+            String body = stream == null ? "" : new String(ObjectConverterUtil.convertToByteArray(stream), StandardCharsets.UTF_8);
+            if (status >= 400) {
+                throw new IOException("Token request to " + url + " failed with HTTP " + status + ": " + body);
+            }
+            Map<String, String> result = OAuth1Util.parseForm(body);
+            if (result.get(OAuth1Util.OAUTH_TOKEN) == null || result.get(OAuth1Util.OAUTH_TOKEN_SECRET) == null) {
+                throw new IOException("Unexpected token response from " + url + ": " + body);
+            }
+            return result;
+        } finally {
+            connection.disconnect();
+        }
     }
 
     private static void oauth20Flow(Scanner in) throws Exception {

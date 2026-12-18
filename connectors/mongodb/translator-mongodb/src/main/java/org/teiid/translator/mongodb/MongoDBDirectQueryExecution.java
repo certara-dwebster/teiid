@@ -43,11 +43,12 @@ import org.teiid.translator.ExecutionContext;
 import org.teiid.translator.ProcedureExecution;
 import org.teiid.translator.TranslatorException;
 
+import com.mongodb.BasicDBObject;
 import com.mongodb.Cursor;
 import com.mongodb.DBCollection;
 import com.mongodb.DBObject;
 import com.mongodb.WriteResult;
-import com.mongodb.util.JSON;
+
 /**
  * This enables the Direct Query execution of the MongoDB queries. For that to happen the procedure
  * invocation needs to be like
@@ -110,7 +111,7 @@ public class MongoDBDirectQueryExecution extends MongoDBBaseExecution implements
             while (st.hasMoreTokens()) {
                 String token = st.nextToken();
                 if (token.startsWith("{")) { //$NON-NLS-1$
-                    operations.add(JSON.parse(token));
+                    operations.add(BasicDBObject.parse(token));
                 }
                 else {
                     operations.add(token);
@@ -146,7 +147,7 @@ public class MongoDBDirectQueryExecution extends MongoDBBaseExecution implements
             ArrayList<DBObject> operations = new ArrayList<DBObject>();
             while (st.hasMoreTokens()) {
                 String token = st.nextToken();
-                operations.add((DBObject)JSON.parse(token));
+                operations.add(BasicDBObject.parse(token));
             }
 
             if (operations.isEmpty()) {
@@ -156,6 +157,16 @@ public class MongoDBDirectQueryExecution extends MongoDBBaseExecution implements
             this.results = collection.aggregate(operations,
                     this.executionFactory.getOptions(this.executionContext.getBatchSize()));
         }
+    }
+
+    /**
+     * The legacy com.mongodb.util.JSON serializer was removed in the 4.x driver
+     */
+    private static String toJson(DBObject value) {
+        if (value instanceof BasicDBObject) {
+            return ((BasicDBObject)value).toJson();
+        }
+        return value.toString();
     }
 
     @Override
@@ -173,7 +184,7 @@ public class MongoDBDirectQueryExecution extends MongoDBBaseExecution implements
         BlobType result = new BlobType(new BlobImpl(new InputStreamFactory() {
             @Override
             public InputStream getInputStream() throws IOException {
-                return new ByteArrayInputStream(JSON.serialize(value).getBytes(Streamable.CHARSET));
+                return new ByteArrayInputStream(toJson(value).getBytes(Streamable.CHARSET));
             }
         }));
 

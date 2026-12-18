@@ -670,13 +670,8 @@ public class MongoDBExecutionFactory extends ExecutionFactory<ConnectionFactory,
     }
 
     public AggregationOptions getOptions(int batchSize) {
-        if (this.version.compareTo(TWO_4) < 0) {
-            return AggregationOptions.builder().batchSize(batchSize).outputMode(AggregationOptions.OutputMode.INLINE).build();
-        }
-        if (this.version.compareTo(TWO_6) < 0) {
-            return AggregationOptions.builder().batchSize(batchSize).outputMode(AggregationOptions.OutputMode.CURSOR)
-                    .allowDiskUse(useDisk()).build();
-        }
+        //the pre 2.6 output modes (INLINE/CURSOR) were removed from the driver, which in any case no longer
+        //supports servers older than 4.2, so cursors are always used
         return AggregationOptions.builder().batchSize(batchSize).allowDiskUse(useDisk()).build();
     }
 

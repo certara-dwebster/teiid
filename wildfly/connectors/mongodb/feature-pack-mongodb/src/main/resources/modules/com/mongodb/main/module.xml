@@ -3,12 +3,17 @@
     <properties>
         <property name="jboss.api" value="private"/>
     </properties>
-    
+
     <resources>
-        <artifact name="${org.mongodb:mongo-java-driver}" />
+        <artifact name="${org.mongodb:bson}" />
+        <artifact name="${org.mongodb:bson-record-codec}" />
+        <artifact name="${org.mongodb:mongodb-driver-core}" />
+        <artifact name="${org.mongodb:mongodb-driver-sync}" />
+        <artifact name="${org.mongodb:mongodb-driver-legacy}" />
     </resources>
 
     <dependencies>
         <module name="javax.api"/>
+        <module name="org.slf4j" optional="true"/>
     </dependencies>
 </module>

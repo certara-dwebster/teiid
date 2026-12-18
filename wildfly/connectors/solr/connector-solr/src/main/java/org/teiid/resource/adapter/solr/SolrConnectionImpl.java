@@ -22,13 +22,12 @@ import java.io.IOException;
 import jakarta.resource.ResourceException;
 import javax.security.auth.Subject;
 
-import org.apache.http.impl.client.DefaultHttpClient;
+import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.solr.client.solrj.SolrQuery;
 import org.apache.solr.client.solrj.SolrServerException;
 import org.apache.solr.client.solrj.impl.HttpClientUtil;
 import org.apache.solr.client.solrj.impl.HttpSolrClient;
 import org.apache.solr.client.solrj.impl.HttpSolrClient.Builder;
-import org.apache.solr.client.solrj.impl.SolrHttpRequestRetryHandler;
 import org.apache.solr.client.solrj.request.LukeRequest;
 import org.apache.solr.client.solrj.request.UpdateRequest;
 import org.apache.solr.client.solrj.response.LukeResponse;
@@ -43,6 +42,7 @@ import org.teiid.translator.solr.SolrConnection;
 public class SolrConnectionImpl extends BasicConnection implements SolrConnection {
 
     private HttpSolrClient server;
+    private CloseableHttpClient httpClient;
     private String coreName;
 
     public SolrConnectionImpl(SolrManagedConnectionFactory config) {
@@ -50,7 +50,6 @@ public class SolrConnectionImpl extends BasicConnection implements SolrConnectio
         if (!url.endsWith("/")) { //$NON-NLS-1$
             url = config.getUrl()+"/"; //$NON-NLS-1$
         }
-        ModifiableSolrParams params = new ModifiableSolrParams();
         String userName = config.getAuthUserName();
         String password = config.getAuthPassword();
         // if security-domain is specified and caller identity is used; then use
@@ -60,38 +59,54 @@ public class SolrConnectionImpl extends BasicConnection implements SolrConnectio
             userName = ConnectionContext.getUserName(subject, config, userName);
             password = ConnectionContext.getPassword(subject, config, userName, password);
         }
+        //the HttpSolrClient setters for these were removed in Solr 9, so they are now applied to the underlying
+        //http client, which is also what the authentication properties are meant for (as invariant request
+        //parameters they would just be sent to Solr with every request)
+        ModifiableSolrParams clientParams = new ModifiableSolrParams();
         if (userName != null) {
-            params.set(HttpClientUtil.PROP_BASIC_AUTH_USER, userName);
-            params.set(HttpClientUtil.PROP_BASIC_AUTH_PASS, password);
+            clientParams.set(HttpClientUtil.PROP_BASIC_AUTH_USER, userName);
+            clientParams.set(HttpClientUtil.PROP_BASIC_AUTH_PASS, password);
         }
-        String baseUrl = url + config.getCoreName();
-        this.server = new Builder(baseUrl).withInvariantParams(params).build();
-
         if (config.getSoTimeout() != null) {
-            this.server.setSoTimeout(config.getSoTimeout());
+            clientParams.set(HttpClientUtil.PROP_SO_TIMEOUT, config.getSoTimeout());
         }
         if (config.getConnTimeout() != null) {
-            this.server.setConnectionTimeout(config.getConnTimeout());
+            clientParams.set(HttpClientUtil.PROP_CONNECTION_TIMEOUT, config.getConnTimeout());
         }
         if (config.getMaxConns() != null) {
-            this.server.setMaxTotalConnections(config.getMaxConns());
+            clientParams.set(HttpClientUtil.PROP_MAX_CONNECTIONS, config.getMaxConns());
         }
         if (config.getAllowCompression() != null) {
-            this.server.setAllowCompression(config.getAllowCompression());
+            clientParams.set(HttpClientUtil.PROP_ALLOW_COMPRESSION, config.getAllowCompression());
         }
         if (config.getMaxRetries() != null) {
-            ((DefaultHttpClient)this.server.getHttpClient()).setHttpRequestRetryHandler(new SolrHttpRequestRetryHandler(config.getMaxRetries()));
+            //the retry count itself is no longer configurable per client, only whether retries are used
+            clientParams.set(HttpClientUtil.PROP_USE_RETRY, config.getMaxRetries() > 0);
         }
+        String baseUrl = url + config.getCoreName();
+        this.httpClient = HttpClientUtil.createClient(clientParams);
+        this.server = new Builder(baseUrl)
+                .withHttpClient(this.httpClient)
+                .build();
         this.coreName = config.getCoreName();
     }
 
     @Override
     public void close() throws ResourceException {
-        if (this.server != null) {
-            try {
+        try {
+            if (this.server != null) {
                 this.server.close();
-            } catch (IOException e) {
-                throw new ResourceException(e);
+            }
+        } catch (IOException e) {
+            throw new ResourceException(e);
+        } finally {
+            //a client supplied to the builder is not closed by the solr client
+            if (this.httpClient != null) {
+                try {
+                    this.httpClient.close();
+                } catch (IOException e) {
+                    //nothing more can be done
+                }
             }
         }
     }

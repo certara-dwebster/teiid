@@ -843,7 +843,7 @@ public class TestMongoDBQueryExecution {
 
         List<DBObject> pipeline = buildArray(
                 new BasicDBObject("$group", group),
-                new BasicDBObject("$match", QueryBuilder.start("_m0").greaterThan(new BasicDBObject("$numberLong", "250")).get()),
+                new BasicDBObject("$match", QueryBuilder.start("_m0").greaterThan(250L).get()),
                 new BasicDBObject("$project", project));
         ArgumentCaptor<List> actualCapture = ArgumentCaptor.forClass(List.class);
         Mockito.verify(dbCollection).aggregate(actualCapture.capture(), Mockito.any(AggregationOptions.class));
@@ -868,7 +868,7 @@ public class TestMongoDBQueryExecution {
         ArrayList<DBObject> pipeline = buildArray(
                 new BasicDBObject("$match", QueryBuilder.start("age").greaterThan(45).get()),
                 new BasicDBObject("$group", group),
-                new BasicDBObject("$match", QueryBuilder.start("_m0").greaterThan(new BasicDBObject("$numberLong", "250")).get()),
+                new BasicDBObject("$match", QueryBuilder.start("_m0").greaterThan(250L).get()),
                 new BasicDBObject("$project", project));
 
         ArgumentCaptor<List> actualCapture = ArgumentCaptor.forClass(List.class);

@@ -79,16 +79,16 @@ public class TestMongoDBUpdateVisitor {
         assertEquals(collection, visitor.mongoDoc.getTargetTable().getName());
 
         if (cmd instanceof Insert) {
-            assertEquals("wrong insert", expected, visitor.getInsert(this.docs).toString());
+            JsonAssert.assertJsonEquals("wrong insert", expected, visitor.getInsert(this.docs));
         }
         else if (cmd instanceof Update) {
-            assertEquals("wrong update", expected, visitor.getUpdate(this.docs).toString());
+            JsonAssert.assertJsonEquals("wrong update", expected, visitor.getUpdate(this.docs));
         }
         else if (cmd instanceof Delete) {
         }
 
         if (visitor.match != null) {
-            assertEquals("match wrong", match, visitor.match.toString());
+            JsonAssert.assertJsonEquals("match wrong", match, visitor.match);
         }
 
         MongoDocument doc = visitor.mongoDoc;

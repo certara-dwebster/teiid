@@ -129,14 +129,14 @@ public class IntegrationTestRestWebserviceGeneration extends AbstractMMQueryTest
         assertTrue(AdminUtil.waitForVDBLoad(admin, "sample2", 1));
 
         //test swagger
-        response = httpCall("http://localhost:8080/sample_1/swagger.yaml", "GET", null);
+        response = httpCall("http://localhost:8080/sample_1/openapi.yaml", "GET", null);
 
         Thread.sleep(2000); //wait for the war to come up
 
         int retries = 10;
         for (int i = 1; i <= retries; i++) {
             try {
-                String response1 = httpCall("http://localhost:8080/sample2_1/swagger.yaml", "GET", null);
+                String response1 = httpCall("http://localhost:8080/sample2_1/openapi.yaml", "GET", null);
                 assertNotEquals(response, response1);
                 break;
             } catch (TeiidRuntimeException e) {

@@ -50,7 +50,6 @@ import org.jboss.as.controller.access.Environment;
 import org.jboss.as.controller.registry.ImmutableManagementResourceRegistration;
 import org.jboss.as.controller.registry.Resource;
 import org.jboss.as.controller.services.path.RelativePathService;
-import org.jboss.as.naming.ManagedReference;
 import org.jboss.as.naming.ManagedReferenceFactory;
 import org.jboss.as.naming.ServiceBasedNamingStore;
 import org.jboss.as.naming.deployment.ContextNames;
@@ -500,7 +499,7 @@ class TeiidAdd extends AbstractAddStepHandler {
         // add JNDI for event distributor
         final ServiceName referenceFactoryServiceName = TeiidServiceNames.EVENT_DISTRIBUTOR_FACTORY.append("reference-factory"); //$NON-NLS-1$
         final ServiceBuilder<?> referenceBuilder = target.addService(referenceFactoryServiceName);
-        Consumer<ManagedReference> referenceConsumer = referenceBuilder.provides(referenceFactoryServiceName);
+        Consumer<ManagedReferenceFactory> referenceConsumer = referenceBuilder.provides(referenceFactoryServiceName);
         Supplier<EventDistributorFactory> edfDep = referenceBuilder.requires(TeiidServiceNames.EVENT_DISTRIBUTOR_FACTORY);
         referenceBuilder.setInitialMode(ServiceController.Mode.ACTIVE);
         final ReferenceFactoryService<EventDistributorFactory> referenceFactoryService = new ReferenceFactoryService<>(edfDep, referenceConsumer);

@@ -19,8 +19,8 @@ package org.teiid.jboss.oauth;
 
 import java.io.Serializable;
 
-import org.apache.cxf.rs.security.oauth.client.OAuthClientUtils;
 import org.teiid.OAuthCredential;
+import org.teiid.core.util.OAuth1Util;
 
 /**
  * This helps aid with OAuth1.0a authentication. WS resource-adapter will look for instance of this class in current
@@ -34,9 +34,8 @@ public class OAuth10CredentialImpl implements OAuthCredential, Serializable {
     private String accessSecret;
 
     public String getAuthorizationHeader(String resourceURI, String httpMethod) {
-        OAuthClientUtils.Consumer consumer = new OAuthClientUtils.Consumer(this.consumerKey, this.consumerSecret);
-        OAuthClientUtils.Token accessToken = new OAuthClientUtils.Token(this.accessToken, this.accessSecret);
-        return OAuthClientUtils.createAuthorizationHeader(consumer, accessToken, httpMethod, resourceURI);
+        return OAuth1Util.createAuthorizationHeader(this.consumerKey, this.consumerSecret,
+                this.accessToken, this.accessSecret, httpMethod, resourceURI, null);
     }
 
     @Override
