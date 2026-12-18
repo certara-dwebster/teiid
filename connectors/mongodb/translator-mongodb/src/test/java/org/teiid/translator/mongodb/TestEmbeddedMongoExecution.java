@@ -22,6 +22,7 @@ import com.mongodb.BasicDBObject;
 import com.mongodb.MongoClient;
 import org.junit.After;
 import org.junit.Before;
+import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.Test;
 import org.mockito.Mockito;
@@ -83,6 +84,7 @@ public class TestEmbeddedMongoExecution {
         return connection;
     }
 
+    @AfterClass
     public static void stop() {
         mongodb.stop();
     }

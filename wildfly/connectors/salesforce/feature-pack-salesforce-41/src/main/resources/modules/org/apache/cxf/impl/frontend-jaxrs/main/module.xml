@@ -7,7 +7,6 @@
         <artifact name="${org.apache.cxf:cxf-rt-frontend-jaxrs}"/>
         <artifact name="${org.apache.cxf:cxf-rt-rs-client}"/>
         <artifact name="${org.apache.cxf:cxf-rt-transports-http-hc}"/>
-        <artifact name="${org.apache.cxf:cxf-rt-rs-security-oauth}"/>
         <artifact name="${org.apache.cxf:cxf-rt-rs-security-oauth2}"/>
         <artifact name="${org.apache.cxf:cxf-rt-rs-json-basic}"/>
         <artifact name="${org.apache.cxf:cxf-rt-rs-security-oauth2-saml}"/>
@@ -22,7 +21,6 @@
         <module name="org.apache.cxf"/>
         <module name="org.apache.cxf.impl"/>
         <module name="jakarta.ws.rs.api" services="export" export="true"/>
-        <module name="net.oauth.core"/>
         <module name="org.apache.httpcomponents"/>
     </dependencies>
 </module>

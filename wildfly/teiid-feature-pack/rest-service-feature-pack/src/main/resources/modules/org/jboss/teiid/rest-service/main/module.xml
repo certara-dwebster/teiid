@@ -24,6 +24,7 @@
         <module name="jakarta.ws.rs.api"/> <!--  REST Web Service -->
         <module name="org.apache.commons.io"/>
         <module name="asm.asm"/>
+        <module name="io.swagger.core"/>
         
         <module name="com.fasterxml.jackson.core.jackson-core"/>
         <module name="com.fasterxml.jackson.core.jackson-annotations"/>

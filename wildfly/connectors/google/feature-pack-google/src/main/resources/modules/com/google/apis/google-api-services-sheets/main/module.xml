@@ -9,6 +9,9 @@
         <artifact name="${com.google.http-client:google-http-client}"/>
         <artifact name="${com.google.oauth-client:google-oauth-client}"/>
         <artifact name="${com.google.http-client:google-http-client-jackson2}"/>
+        <!-- required at runtime by google-http-client 1.3x+ (HttpRequest tracing) -->
+        <artifact name="${io.opencensus:opencensus-api}"/>
+        <artifact name="${io.opencensus:opencensus-contrib-http-util}"/>
         <!-- Insert resources here -->
     </resources>
 

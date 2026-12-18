@@ -9,7 +9,7 @@
   <modelVersion>4.0.0</modelVersion>
   <artifactId>wildfly-parent</artifactId>
   <groupId>org.teiid.wildfly</groupId>
-  <version>17.0.25</version>
+  <version>17.0.26</version>
   <packaging>pom</packaging>
   <name>Teiid Wildfly Parent</name>
   <description>This project is aggregator for all the wildfly related modules.</description>
@@ -25,7 +25,7 @@
         <!-- JBOSS server provisioning -->
         <version.galleon.maven.plugin>7.0.11.Final</version.galleon.maven.plugin>
         <version.org.jboss.arquillian.testenricher>3.0.1.Final</version.org.jboss.arquillian.testenricher>
-        <version.org.springframework>5.3.21</version.org.springframework>
+        <version.org.springframework>6.2.19</version.org.springframework>
 
         <!-- override Teiid to align with wildfly -->
         <!-- version.com.fasterxml.jackson is the jackson-bom version (2.21.8 for WF42.0.1); -->
@@ -42,7 +42,10 @@
 
         <version.jakarta.xml.bind.api>4.0.5</version.jakarta.xml.bind.api>
         <version.javax.ws.rs>3.1.0</version.javax.ws.rs>
-        <version.io.swagger>1.5.22</version.io.swagger>
+
+        <!-- WildFly Core 34 / WildFly 42 generated loggers need jboss-logging 3.6+; the teiid-parent pin (3.4.3) wins
+             over the wildfly BOM imports, which breaks the subsystem tests with a NoSuchMethodError -->
+        <version.org.jboss.logging.wildfly>3.6.3.Final</version.org.jboss.logging.wildfly>
   </properties>
 
     <!-- copied from the teiid-parent when things separate-->
@@ -124,6 +127,11 @@
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>org.jboss.logging</groupId>
+                <artifactId>jboss-logging</artifactId>
+                <version>${version.org.jboss.logging.wildfly}</version>
+            </dependency>
             <dependency>
                 <groupId>org.teiid</groupId>
                 <artifactId>teiid-parent</artifactId>

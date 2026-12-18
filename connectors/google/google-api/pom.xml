@@ -3,7 +3,7 @@
     <parent>        
         <groupId>org.teiid.connectors</groupId>
         <artifactId>google</artifactId>
-        <version>17.0.25</version>
+        <version>17.0.26</version>
     </parent>
 	<artifactId>google-api</artifactId>
 	<name>Gogole API</name>
@@ -52,4 +52,57 @@
             <artifactId>httpcore</artifactId>
         </dependency>
 	</dependencies>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>com.ning.maven.plugins</groupId>
+				<artifactId>maven-dependency-versions-check-plugin</artifactId>
+				<configuration>
+					<!-- The Google client libraries (1.35+/1.47+) expect newer httpcomponents and
+					     checker-qual than the versions managed in the root pom. At runtime the
+					     connector uses the WildFly org.apache.httpcomponents module, so the
+					     resolved versions here only matter for compilation. -->
+					<exceptions>
+						<exception>
+							<groupId>org.apache.httpcomponents</groupId>
+							<artifactId>httpclient</artifactId>
+							<expectedVersion>4.5.13</expectedVersion>
+							<resolvedVersion>4.5.9</resolvedVersion>
+						</exception>
+						<exception>
+							<groupId>org.apache.httpcomponents</groupId>
+							<artifactId>httpclient</artifactId>
+							<expectedVersion>4.5.14</expectedVersion>
+							<resolvedVersion>4.5.9</resolvedVersion>
+						</exception>
+						<exception>
+							<groupId>org.apache.httpcomponents</groupId>
+							<artifactId>httpcore</artifactId>
+							<expectedVersion>4.4.15</expectedVersion>
+							<resolvedVersion>4.4.14</resolvedVersion>
+						</exception>
+						<exception>
+							<groupId>org.apache.httpcomponents</groupId>
+							<artifactId>httpcore</artifactId>
+							<expectedVersion>4.4.16</expectedVersion>
+							<resolvedVersion>4.4.14</resolvedVersion>
+						</exception>
+						<exception>
+							<groupId>org.checkerframework</groupId>
+							<artifactId>checker-qual</artifactId>
+							<expectedVersion>3.12.0</expectedVersion>
+							<resolvedVersion>3.5.0</resolvedVersion>
+						</exception>
+						<exception>
+							<groupId>org.checkerframework</groupId>
+							<artifactId>checker-qual</artifactId>
+							<expectedVersion>3.41.0</expectedVersion>
+							<resolvedVersion>3.5.0</resolvedVersion>
+						</exception>
+					</exceptions>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
 </project>

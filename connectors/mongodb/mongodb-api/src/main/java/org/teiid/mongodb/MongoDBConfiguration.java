@@ -32,7 +32,8 @@ public interface MongoDBConfiguration {
 
     /**
      * The {@link SecurityType}.  Can be one of SCRAM_SHA_256, SCRAM_SHA_1, MONGODB_CR, Kerberos, X509, None.
-     * <br>Any other value will be treated as MONGODB_CR
+     * <br>Any other value will be treated as MONGODB_CR. The MONGODB-CR mechanism no longer exists in the
+     * driver or in MongoDB 4.0+, so it is now negotiated with the server (SCRAM-SHA-256 or SCRAM-SHA-1).
      * @return
      */
     String getSecurityType();
@@ -53,7 +54,7 @@ public interface MongoDBConfiguration {
                     getPassword().toCharArray());
         }
         else if (getSecurityType().equals(SecurityType.MONGODB_CR.name())) {
-            credential = MongoCredential.createMongoCRCredential(getUsername(),
+            credential = MongoCredential.createCredential(getUsername(),
                     (getAuthDatabase() == null) ? getDatabase(): getAuthDatabase(),
                     getPassword().toCharArray());
         }
@@ -67,7 +68,7 @@ public interface MongoDBConfiguration {
         }
         else if (getUsername() != null && getPassword() != null) {
             // to support legacy pre-3.0 authentication
-            credential = MongoCredential.createMongoCRCredential(
+            credential = MongoCredential.createCredential(
                     getUsername(),
                     (getAuthDatabase() == null) ? getDatabase(): getAuthDatabase(),
                     getPassword().toCharArray());

@@ -71,19 +71,19 @@ public class TestMongoDBSelectVisitor {
 
         assertEquals(collection, visitor.mongoDoc.getTargetTable().getName());
         if (project != null) {
-            assertEquals("project wrong", project, visitor.project.toString());
+            JsonAssert.assertJsonEquals("project wrong", project, visitor.project);
         }
 
         if (match != null) {
-            assertEquals("match wrong", match, visitor.match.toString());
+            JsonAssert.assertJsonEquals("match wrong", match, visitor.match);
         }
 
         if (groupby != null) {
-            assertEquals("groupby wrong", groupby, visitor.group.toString());
+            JsonAssert.assertJsonEquals("groupby wrong", groupby, visitor.group);
         }
 
         if (having != null) {
-            assertEquals("having wrong", having, visitor.having.toString());
+            JsonAssert.assertJsonEquals("having wrong", having, visitor.having);
         }
         return visitor;
     }

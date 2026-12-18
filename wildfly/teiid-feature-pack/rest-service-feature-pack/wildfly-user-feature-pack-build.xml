@@ -24,6 +24,13 @@
             <packages inherit="false"/>
             <default-configs inherit="false"/>
         </dependency>
+        <dependency group-id="org.teiid.wildfly.connectors" artifact-id="feature-pack-openapi">
+            <name>org.teiid.wildfly.connectors:feature-pack-openapi</name>
+            <packages inherit="false">
+                <include name="io.swagger.core"/>
+            </packages>
+            <default-configs inherit="false"/>
+        </dependency>
     </dependencies>
     <default-packages>
         <package name="org.jboss.teiid.rest-service"/>

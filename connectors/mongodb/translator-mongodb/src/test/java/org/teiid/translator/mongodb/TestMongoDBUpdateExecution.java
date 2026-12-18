@@ -285,7 +285,6 @@ public class TestMongoDBUpdateExecution {
         Mockito.when(db.collectionExists(Mockito.anyString())).thenReturn(true);
         Mockito.when(connection.getDatabase()).thenReturn(db);
 
-        Mockito.when(db.getCollectionFromString(Mockito.anyString())).thenReturn(dbCollection);
         Mockito.when(dbCollection.findOne(Mockito.any(BasicDBObject.class))).thenReturn(match_result);
         WriteResult result = Mockito.mock(WriteResult.class);
         Mockito.when(result.getN()).thenReturn(1);
@@ -339,6 +338,11 @@ public class TestMongoDBUpdateExecution {
 
         @Override
         public long getCursorId() {
+            return 0;
+        }
+
+        @Override
+        public int available() {
             return 0;
         }
 

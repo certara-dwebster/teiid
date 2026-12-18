@@ -2,9 +2,10 @@
     <properties>
         <property name="jboss.api" value="private"/>
     </properties>
-       
+
     <resources>
         <artifact name="${org.apache.solr:solr-solrj}"/>
+        <artifact name="${org.apache.solr:solr-api}"/>
         <artifact name="${org.noggit:noggit}"/>
     </resources>
 

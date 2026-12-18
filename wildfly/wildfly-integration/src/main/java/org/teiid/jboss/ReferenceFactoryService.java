@@ -21,6 +21,7 @@ package org.teiid.jboss;
 import org.jboss.as.naming.ContextListAndJndiViewManagedReferenceFactory;
 import org.jboss.as.naming.ContextListManagedReferenceFactory;
 import org.jboss.as.naming.ManagedReference;
+import org.jboss.as.naming.ManagedReferenceFactory;
 import org.jboss.as.naming.ValueManagedReference;
 import org.jboss.msc.Service;
 import org.jboss.msc.service.StartContext;
@@ -35,16 +36,17 @@ class ReferenceFactoryService<T> implements Service, ContextListAndJndiViewManag
     private final Supplier<T> injector;
 
     private ManagedReference reference;
-    private Consumer<ManagedReference> referenceConsumer;
+    private Consumer<ManagedReferenceFactory> referenceConsumer;
 
-    public ReferenceFactoryService(Supplier<T> suppliedValue, Consumer<ManagedReference> outgoingReference) {
+    public ReferenceFactoryService(Supplier<T> suppliedValue, Consumer<ManagedReferenceFactory> outgoingReference) {
         this.injector = suppliedValue;
         this.referenceConsumer = outgoingReference;
     }
 
     public synchronized void start(StartContext startContext) throws StartException {
         reference = new ValueManagedReference(injector.get());
-        referenceConsumer.accept(reference);
+        //the naming binder expects the factory itself, not the managed reference it creates
+        referenceConsumer.accept(this);
     }
 
     public synchronized void stop(StopContext stopContext) {

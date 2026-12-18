@@ -4,7 +4,7 @@
     <parent>
       <groupId>org.teiid.wildfly.connectors</groupId>
       <artifactId>mongodb</artifactId>
-      <version>17.0.25</version>
+      <version>17.0.26</version>
     </parent>
     <artifactId>connector-mongodb</artifactId>
     <name>MongoDB Resource Adapter</name>
@@ -29,7 +29,7 @@
         </dependency>
         <dependency>
           <groupId>org.mongodb</groupId>
-          <artifactId>mongo-java-driver</artifactId>
+          <artifactId>mongodb-driver-legacy</artifactId>
         </dependency>        
     </dependencies>
 </project>

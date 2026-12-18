@@ -12,7 +12,7 @@
     <packaging>pom</packaging>
     <name>Teiid</name>
 
-    <version>17.0.25</version>
+    <version>17.0.26</version>
     <description>Federated SQL and XML query engine.</description>
     <properties>
         <site.url>http://teiid.io</site.url>
@@ -74,15 +74,17 @@
         <version.commons-logging>1.2</version.commons-logging>
         <version.commons-net>3.6</version.commons-net>
 
-        <version.de.flapdoodle.embed.mongo>2.2.0</version.de.flapdoodle.embed.mongo>
-        <version.de.flapdoodle.embed.process>2.1.2</version.de.flapdoodle.embed.process>
+        <version.de.flapdoodle.embed.mongo>3.5.4</version.de.flapdoodle.embed.mongo>
+        <version.de.flapdoodle.embed.process>3.2.9</version.de.flapdoodle.embed.process>
 
         <version.gdata-core>1.47.1</version.gdata-core>
         <version.hadoop>3.1.3</version.hadoop>
         <version.org.apache.parquet>1.11.0</version.org.apache.parquet>
 
-        <version.google-api-services-sheets>v4-rev612-1.25.0</version.google-api-services-sheets>
-        <version.google-api-client>1.25.0</version.google-api-client>
+        <version.google-api-services-sheets>v4-rev20220620-1.32.1</version.google-api-services-sheets>
+        <version.google-api-client>1.35.2</version.google-api-client>
+        <version.google-oauth-client>1.34.1</version.google-oauth-client>
+        <version.google-http-client>1.47.1</version.google-http-client>
 
         <version.io.dropwizard.metrics.metrics-core>3.2.2</version.io.dropwizard.metrics.metrics-core>
         <version.io.swagger>2.2.15</version.io.swagger>
@@ -112,10 +114,9 @@
         <version.org.hibernate.javax.persistence.hibernate-jpa-2.1-api>1.0.2.Final</version.org.hibernate.javax.persistence.hibernate-jpa-2.1-api>
         <version.org.jboss.oreva>0.9.0-SNAPSHOT</version.org.jboss.oreva>
         <version.org.mockito>4.2.0</version.org.mockito>
-        <version.org.mongodb.mongo-java-driver>3.9.1</version.org.mongodb.mongo-java-driver>
+        <version.org.mongodb>5.17.0</version.org.mongodb>
         <version.org.reflections>0.9.11</version.org.reflections>
 
-        <version.net.oauth.core>20100527</version.net.oauth.core>
         <version.net.sourceforge.saxon>9.8.0-14</version.net.sourceforge.saxon>
         <version.noggit>0.6</version.noggit>
         <version.postgresql>42.2.13</version.postgresql>
@@ -123,13 +124,13 @@
 
         <!-- Overrides to allow the release process to commit: https://jira.codehaus.org/browse/MRELEASE-812 -->
         <version.release.plugin>2.5</version.release.plugin>
-        <version.solr>6.4.1</version.solr>
+        <version.solr>9.11.0</version.solr>
         <version.sun.jaxb>2.3.3-b02</version.sun.jaxb>
-        <version.swagger-parser>1.0.44</version.swagger-parser>
-        <version.swagger-parser.v3>2.0.12</version.swagger-parser.v3>
+        <version.swagger-parser>1.0.67</version.swagger-parser>
+        <version.swagger-parser.v3>2.1.16</version.swagger-parser.v3>
         <version.xml-apis>1.4.01</version.xml-apis>
 
-        <version.zookeeper>3.8.1</version.zookeeper>
+        <version.zookeeper>3.8.8</version.zookeeper>
 
 
         <!-- Infinispan Translator -->
@@ -152,8 +153,8 @@
         <version.caffeine>2.8.5</version.caffeine>
         <version.org.checkerframework>3.5.0</version.org.checkerframework>
 
-        <version.org.apache.cxf>4.0.6</version.org.apache.cxf>
-        <version.org.springframework>5.3.21</version.org.springframework>
+        <version.org.apache.cxf>4.1.9</version.org.apache.cxf>
+        <version.org.springframework>6.2.19</version.org.springframework>
     </properties>
     <scm>
         <connection>scm:git:git://github.com/teiid/teiid.git</connection>
@@ -806,17 +807,17 @@
             <dependency>
                 <groupId>com.google.http-client</groupId>
                 <artifactId>google-http-client</artifactId>
-                <version>${version.google-api-client}</version>
+                <version>${version.google-http-client}</version>
             </dependency>
             <dependency>
                 <groupId>com.google.http-client</groupId>
                 <artifactId>google-http-client-jackson2</artifactId>
-                <version>${version.google-api-client}</version>
+                <version>${version.google-http-client}</version>
             </dependency>
             <dependency>
                 <groupId>com.google.oauth-client</groupId>
                 <artifactId>google-oauth-client</artifactId>
-                <version>${version.google-api-client}</version>
+                <version>${version.google-oauth-client}</version>
             </dependency>
             <dependency>
                 <groupId>com.googlecode.json-simple</groupId>
@@ -848,7 +849,7 @@
             <dependency>
                 <groupId>commons-beanutils</groupId>
                 <artifactId>commons-beanutils</artifactId>
-                <version>1.9.4</version>
+                <version>1.11.0</version>
             </dependency>
             <dependency>
                 <groupId>commons-configuration</groupId>
@@ -977,6 +978,20 @@
                         <groupId>javax.validation</groupId>
                         <artifactId>validation-api</artifactId>
                     </exclusion>
+                    <!-- the parser pulls the javax flavored swagger-core v3 artifacts, which define the same
+                         io.swagger.v3.oas classes as the jakarta flavored ones we manage; keep only the jakarta ones -->
+                    <exclusion>
+                        <groupId>io.swagger.core.v3</groupId>
+                        <artifactId>swagger-core</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>io.swagger.core.v3</groupId>
+                        <artifactId>swagger-models</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>io.swagger.core.v3</groupId>
+                        <artifactId>swagger-annotations</artifactId>
+                    </exclusion>
                 </exclusions>
             </dependency>
             <dependency>
@@ -1001,12 +1016,6 @@
                 <groupId>mysql</groupId>
                 <artifactId>mysql-connector-java</artifactId>
                 <version>${mysql.connector.version}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>net.oauth.core</groupId>
-                <artifactId>oauth</artifactId>
-                <version>${version.net.oauth.core}</version>
             </dependency>
 
             <dependency>
@@ -1188,8 +1197,34 @@
                 <groupId>org.apache.solr</groupId>
                 <artifactId>solr-solrj</artifactId>
                 <version>${version.solr}</version>
+                <!-- Teiid only uses the Apache HttpClient based HttpSolrClient (no SolrCloud, no streaming
+                     expressions and not the Jetty HTTP/2 client), so keep those stacks out of the server -->
+                <exclusions>
+                    <exclusion>
+                        <groupId>org.apache.solr</groupId>
+                        <artifactId>solr-solrj-streaming</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>org.apache.solr</groupId>
+                        <artifactId>solr-solrj-zookeeper</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>org.eclipse.jetty.http2</groupId>
+                        <artifactId>*</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>org.eclipse.jetty</groupId>
+                        <artifactId>*</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
 
+            <dependency>
+                <!-- must stay in step with zookeeper -->
+                <groupId>org.apache.zookeeper</groupId>
+                <artifactId>zookeeper-jute</artifactId>
+                <version>${version.zookeeper}</version>
+            </dependency>
             <dependency>
                 <groupId>org.apache.zookeeper</groupId>
                 <artifactId>zookeeper</artifactId>
@@ -1338,10 +1373,32 @@
                 <artifactId>hibernate-jpa-2.1-api</artifactId>
                 <version>${version.org.hibernate.javax.persistence.hibernate-jpa-2.1-api}</version>
             </dependency>
+            <!-- The 3.x uber jar (mongo-java-driver) is end of life; the 5.x driver is split into the artifacts below.
+                 Teiid still uses the legacy DB/DBCollection API, which now lives in mongodb-driver-legacy. -->
             <dependency>
                 <groupId>org.mongodb</groupId>
-                <artifactId>mongo-java-driver</artifactId>
-                <version>${version.org.mongodb.mongo-java-driver}</version>
+                <artifactId>bson</artifactId>
+                <version>${version.org.mongodb}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.mongodb</groupId>
+                <artifactId>bson-record-codec</artifactId>
+                <version>${version.org.mongodb}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.mongodb</groupId>
+                <artifactId>mongodb-driver-core</artifactId>
+                <version>${version.org.mongodb}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.mongodb</groupId>
+                <artifactId>mongodb-driver-sync</artifactId>
+                <version>${version.org.mongodb}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.mongodb</groupId>
+                <artifactId>mongodb-driver-legacy</artifactId>
+                <version>${version.org.mongodb}</version>
             </dependency>
             <dependency>
                 <groupId>org.noggit</groupId>
@@ -1761,19 +1818,19 @@
             <dependency>
                 <groupId>com.jayway.jsonpath</groupId>
                 <artifactId>json-path</artifactId>
-                <version>2.4.0</version>
+                <version>2.9.0</version>
             </dependency>
 
             <dependency>
                 <groupId>net.minidev</groupId>
                 <artifactId>json-smart</artifactId>
-                <version>2.3</version>
+                <version>2.5.2</version>
             </dependency>
 
             <dependency>
                 <groupId>net.minidev</groupId>
                 <artifactId>accessors-smart</artifactId>
-                <version>1.2</version>
+                <version>2.5.2</version>
             </dependency>
 
             <!-- dependencies that overlap with WildFly -->
@@ -2022,11 +2079,6 @@
                 <groupId>org.apache.cxf</groupId>
                 <artifactId>cxf-rt-transports-http-hc</artifactId>
                 <version>${version.org.apache.cxf}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.apache.cxf</groupId>
-                <artifactId>cxf-rt-rs-security-oauth</artifactId>
-                <version>3.4.10</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.cxf</groupId>

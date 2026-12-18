@@ -62,7 +62,6 @@ import org.teiid.metadata.Schema;
 import org.teiid.query.metadata.TransformationMetadata;
 import org.teiid.vdb.runtime.VDBKey;
 
-import io.swagger.annotations.ApiResponse;
 
 @SuppressWarnings("nls")
 public class RestASMBasedWebArchiveBuilder implements RestWarGenerator {
@@ -114,7 +113,9 @@ public class RestASMBasedWebArchiveBuilder implements RestWarGenerator {
         String securityRole = vdb.getPropertyValue(REST_NAMESPACE+"security-role");
 
         props.setProperty("${security-role}", ((securityRole == null)?"rest":securityRole));
-        props.setProperty("${security-domain}", ((securityDomain == null)?"teiid-security":securityDomain));
+        //the legacy java:/jaas/ prefix is not valid with Elytron. When no domain is requested the deployment is left
+        //without one, so the container default application security domain secures the endpoint.
+        props.setProperty("${security-domain-content}", (securityDomain == null || securityDomain.trim().isEmpty())?"":"<security-domain>"+securityDomain.trim()+"</security-domain>");
 
         if (securityType == null) {
             securityType = "httpbasic";
@@ -133,7 +134,7 @@ public class RestASMBasedWebArchiveBuilder implements RestWarGenerator {
         writeEntry("WEB-INF/jboss-web.xml", out, replaceTemplates(getFileContents("rest-war/jboss-web.xml"), props).getBytes());
         writeEntry("api.html", out, replaceTemplates(getFileContents("rest-war/api.html"), props).getBytes());
 
-        writeDirectoryEntry(out, "swagger-ui-2.1.1.zip");
+        writeDirectoryEntry(out, "swagger-ui-5.24.1.zip");
 
         String version = vdb.getVersion();
         VDBKey vdbKey = new VDBKey(vdb.getName(), vdb.getVersion());
@@ -177,46 +178,6 @@ public class RestASMBasedWebArchiveBuilder implements RestWarGenerator {
             mv.visitMethodInsn(INVOKESPECIAL, "org/teiid/jboss/rest/BootstrapServlet", "<init>", "()V");
             mv.visitInsn(RETURN);
             mv.visitMaxs(1, 1);
-            mv.visitEnd();
-        }
-
-        //init method
-        {
-            mv = cw.visitMethod(ACC_PUBLIC, "init", "(Lio/swagger/jaxrs/config/BeanConfig;)V", null, null);
-            av0 = mv.visitAnnotation("Ljava/lang/Override;", true);
-            av0.visitEnd();
-            mv.visitCode();
-            mv.visitVarInsn(ALOAD, 1);
-            mv.visitLdcInsn(vdbName);
-            mv.visitMethodInsn(INVOKEVIRTUAL, "io/swagger/jaxrs/config/BeanConfig", "setTitle", "(Ljava/lang/String;)V");
-            mv.visitVarInsn(ALOAD, 1);
-            mv.visitLdcInsn(desc);
-            mv.visitMethodInsn(INVOKEVIRTUAL, "io/swagger/jaxrs/config/BeanConfig", "setDescription", "(Ljava/lang/String;)V");
-            mv.visitVarInsn(ALOAD, 1);
-            mv.visitLdcInsn(version);
-            mv.visitMethodInsn(INVOKEVIRTUAL, "io/swagger/jaxrs/config/BeanConfig", "setVersion", "(Ljava/lang/String;)V");
-            mv.visitVarInsn(ALOAD, 1);
-            mv.visitInsn(ICONST_1);
-            mv.visitTypeInsn(ANEWARRAY, "java/lang/String");
-            Integer[] array = new Integer[]{ICONST_0, ICONST_1, ICONST_2, ICONST_3, ICONST_4, ICONST_5};
-            for(int i = 0 ; i < schamas.length ; i ++) {
-                mv.visitInsn(DUP);
-                mv.visitInsn(array[i]);
-                mv.visitLdcInsn(schamas[i]);
-                mv.visitInsn(AASTORE);
-            }
-            mv.visitMethodInsn(INVOKEVIRTUAL, "io/swagger/jaxrs/config/BeanConfig", "setSchemes", "([Ljava/lang/String;)V");
-            mv.visitVarInsn(ALOAD, 1);
-            mv.visitLdcInsn(baseUrl);
-            mv.visitMethodInsn(INVOKEVIRTUAL, "io/swagger/jaxrs/config/BeanConfig", "setBasePath", "(Ljava/lang/String;)V");
-            mv.visitVarInsn(ALOAD, 1);
-            mv.visitLdcInsn(packages);
-            mv.visitMethodInsn(INVOKEVIRTUAL, "io/swagger/jaxrs/config/BeanConfig", "setResourcePackage", "(Ljava/lang/String;)V");
-            mv.visitVarInsn(ALOAD, 1);
-            mv.visitInsn(scan?ICONST_1:ICONST_0);
-            mv.visitMethodInsn(INVOKEVIRTUAL, "io/swagger/jaxrs/config/BeanConfig", "setScan", "(Z)V");
-            mv.visitInsn(RETURN);
-            mv.visitMaxs(2, 1);
             mv.visitEnd();
         }
 
@@ -297,7 +258,7 @@ public class RestASMBasedWebArchiveBuilder implements RestWarGenerator {
         FieldVisitor fv;
         MethodVisitor mv;
 
-        cw.visit(V1_5, ACC_PUBLIC + ACC_SUPER, "org/teiid/jboss/rest/TeiidRestApplication", null, "javax/ws/rs/core/Application", null);
+        cw.visit(V1_5, ACC_PUBLIC + ACC_SUPER, "org/teiid/jboss/rest/TeiidRestApplication", null, "jakarta/ws/rs/core/Application", null);
 
         {
         fv = cw.visitField(ACC_PRIVATE, "singletons", "Ljava/util/Set;", "Ljava/util/Set<Ljava/lang/Object;>;", null);
@@ -313,7 +274,7 @@ public class RestASMBasedWebArchiveBuilder implements RestWarGenerator {
         mv = cw.visitMethod(ACC_PUBLIC, "<init>", "()V", null, null);
         mv.visitCode();
         mv.visitVarInsn(ALOAD, 0);
-        mv.visitMethodInsn(INVOKESPECIAL, "javax/ws/rs/core/Application", "<init>", "()V");
+        mv.visitMethodInsn(INVOKESPECIAL, "jakarta/ws/rs/core/Application", "<init>", "()V");
         mv.visitVarInsn(ALOAD, 0);
         mv.visitTypeInsn(NEW, "java/util/HashSet");
         mv.visitInsn(DUP);
@@ -324,22 +285,6 @@ public class RestASMBasedWebArchiveBuilder implements RestWarGenerator {
         mv.visitInsn(DUP);
         mv.visitMethodInsn(INVOKESPECIAL, "java/util/HashSet", "<init>", "()V");
         mv.visitFieldInsn(PUTFIELD, "org/teiid/jboss/rest/TeiidRestApplication", "empty", "Ljava/util/Set;");
-        mv.visitVarInsn(ALOAD, 0);
-
-        mv.visitFieldInsn(GETFIELD, "org/teiid/jboss/rest/TeiidRestApplication", "singletons", "Ljava/util/Set;");
-        mv.visitTypeInsn(NEW, "org/teiid/jboss/rest/CustomApiListingResource");
-        mv.visitInsn(DUP);
-        mv.visitMethodInsn(INVOKESPECIAL, "org/teiid/jboss/rest/CustomApiListingResource", "<init>", "()V");
-        mv.visitMethodInsn(INVOKEINTERFACE, "java/util/Set", "add", "(Ljava/lang/Object;)Z");
-        mv.visitInsn(POP);
-        mv.visitVarInsn(ALOAD, 0);
-
-        mv.visitFieldInsn(GETFIELD, "org/teiid/jboss/rest/TeiidRestApplication", "singletons", "Ljava/util/Set;");
-        mv.visitTypeInsn(NEW, "io/swagger/jaxrs/listing/SwaggerSerializers");
-        mv.visitInsn(DUP);
-        mv.visitMethodInsn(INVOKESPECIAL, "io/swagger/jaxrs/listing/SwaggerSerializers", "<init>", "()V");
-        mv.visitMethodInsn(INVOKEINTERFACE, "java/util/Set", "add", "(Ljava/lang/Object;)Z");
-        mv.visitInsn(POP);
         mv.visitVarInsn(ALOAD, 0);
 
         for (int i = 0; i < models.size(); i++) {
@@ -391,18 +336,18 @@ public class RestASMBasedWebArchiveBuilder implements RestWarGenerator {
         cw.visit(V1_6, ACC_PUBLIC + ACC_SUPER, "org/teiid/jboss/rest/"+modelName, null, "org/teiid/jboss/rest/TeiidRSProvider", null);
 
         {
-        av0 = cw.visitAnnotation("Ljavax/ws/rs/Path;", true);
+        av0 = cw.visitAnnotation("Ljakarta/ws/rs/Path;", true);
         av0.visit("value", "/"+modelName);
         av0.visitEnd();
         }
 
         {
-            av0 = cw.visitAnnotation("Lio/swagger/annotations/Api;", true);
-            av0.visit("value", "/" + modelName);
+            av0 = cw.visitAnnotation("Lio/swagger/v3/oas/annotations/tags/Tag;", true);
+            av0.visit("name", modelName);
             av0.visitEnd();
         }
 
-        cw.visitInnerClass("javax/ws/rs/core/Response$Status", "javax/ws/rs/core/Response", "Status", ACC_PUBLIC + ACC_FINAL + ACC_STATIC + ACC_ENUM);
+        cw.visitInnerClass("jakarta/ws/rs/core/Response$Status", "jakarta/ws/rs/core/Response", "Status", ACC_PUBLIC + ACC_FINAL + ACC_STATIC + ACC_ENUM);
 
         {
         mv = cw.visitMethod(ACC_PUBLIC, "<init>", "()V", null, null);
@@ -522,13 +467,13 @@ public class RestASMBasedWebArchiveBuilder implements RestWarGenerator {
         paramSignature.append(")");
 
         if (useMultipart) {
-            mv = cw.visitMethod(ACC_PUBLIC, procedure.getName()+contentType.replaceAll("[^\\w]", "_"), "(Lorg/jboss/resteasy/plugins/providers/multipart/MultipartFormDataInput;)Ljavax/ws/rs/core/StreamingOutput;", null, new String[] { "javax/ws/rs/WebApplicationException" });
+            mv = cw.visitMethod(ACC_PUBLIC, procedure.getName()+contentType.replaceAll("[^\\w]", "_"), "(Lorg/jboss/resteasy/plugins/providers/multipart/MultipartFormDataInput;)Ljakarta/ws/rs/core/StreamingOutput;", null, new String[] { "jakarta/ws/rs/WebApplicationException" });
         }
         else {
-            mv = cw.visitMethod(ACC_PUBLIC, procedure.getName()+contentType.replaceAll("[^\\w]", "_"), paramSignature+"Ljavax/ws/rs/core/StreamingOutput;", null, new String[] { "javax/ws/rs/WebApplicationException" });
+            mv = cw.visitMethod(ACC_PUBLIC, procedure.getName()+contentType.replaceAll("[^\\w]", "_"), paramSignature+"Ljakarta/ws/rs/core/StreamingOutput;", null, new String[] { "jakarta/ws/rs/WebApplicationException" });
         }
         {
-        av0 = mv.visitAnnotation("Ljavax/ws/rs/Produces;", true);
+        av0 = mv.visitAnnotation("Ljakarta/ws/rs/Produces;", true);
         {
         AnnotationVisitor av1 = av0.visitArray("value");
         av1.visit(null, contentType);
@@ -537,35 +482,25 @@ public class RestASMBasedWebArchiveBuilder implements RestWarGenerator {
         av0.visitEnd();
         }
         {
-        av0 = mv.visitAnnotation("Ljavax/ws/rs/"+method.toUpperCase()+";", true);
+        av0 = mv.visitAnnotation("Ljakarta/ws/rs/"+method.toUpperCase()+";", true);
         av0.visitEnd();
         }
         {
-        av0 = mv.visitAnnotation("Ljavax/ws/rs/Path;", true);
+        av0 = mv.visitAnnotation("Ljakarta/ws/rs/Path;", true);
         av0.visit("value", uri);
         av0.visitEnd();
         }
         {
-        av0 = mv.visitAnnotation("Ljavax/annotation/security/PermitAll;", true);
+        av0 = mv.visitAnnotation("Ljakarta/annotation/security/PermitAll;", true);
         av0.visitEnd();
         }
 
         {
-            av0 = mv.visitAnnotation("Lio/swagger/annotations/ApiOperation;", true);
-            av0.visit("value", procedure.getName());
+            av0 = mv.visitAnnotation("Lio/swagger/v3/oas/annotations/Operation;", true);
+            av0.visit("summary", procedure.getName());
             av0.visitEnd();
         }
 
-        {
-            av0 = mv.visitAnnotation("Lio/swagger/annotations/ApiResponses;", true);
-            ApiResponse[] array = new ApiResponse[]{};
-            AnnotationVisitor av1 = av0.visitArray("value");
-            for(int i = 0 ; i < array.length ; i ++) {
-                av1.visit("value", array[i]);
-            }
-            av1.visitEnd();
-            av0.visitEnd();
-        }
 
         if(useMultipart)
         {
@@ -580,20 +515,20 @@ public class RestASMBasedWebArchiveBuilder implements RestWarGenerator {
             HashSet<String> pathParms = getPathParameters(uri);
             for (int i = 0; i < paramsSize; i++)
             {
-                String paramType = "Ljavax/ws/rs/FormParam;";
+                String paramType = "Ljakarta/ws/rs/FormParam;";
                 if (get) {
-                    paramType = "Ljavax/ws/rs/QueryParam;";
+                    paramType = "Ljakarta/ws/rs/QueryParam;";
                 }
                 if (pathParms.contains(params.get(i).getName())){
-                    paramType = "Ljavax/ws/rs/PathParam;";
+                    paramType = "Ljakarta/ws/rs/PathParam;";
                 }
 
                 av0 = mv.visitParameterAnnotation(i, paramType, true);
                 av0.visit("value", params.get(i).getName());
                 av0.visitEnd();
 
-                av0 = mv.visitParameterAnnotation(i, "Lio/swagger/annotations/ApiParam;", true);
-                av0.visit("value", params.get(i).getName());
+                av0 = mv.visitParameterAnnotation(i, "Lio/swagger/v3/oas/annotations/Parameter;", true);
+                av0.visit("description", params.get(i).getName());
                 av0.visitEnd();
             }
         }
@@ -627,17 +562,17 @@ public class RestASMBasedWebArchiveBuilder implements RestWarGenerator {
             mv.visitLdcInsn(charSet==null?"":charSet);
             mv.visitInsn(passthroughAuth?ICONST_1:ICONST_0);
             mv.visitInsn(usingReturn?ICONST_1:ICONST_0);
-            mv.visitMethodInsn(INVOKEVIRTUAL, "org/teiid/jboss/rest/"+modelName, "execute", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/LinkedHashMap;Ljava/lang/String;ZZ)Ljavax/ws/rs/core/StreamingOutput;");
+            mv.visitMethodInsn(INVOKEVIRTUAL, "org/teiid/jboss/rest/"+modelName, "execute", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/LinkedHashMap;Ljava/lang/String;ZZ)Ljakarta/ws/rs/core/StreamingOutput;");
             mv.visitLabel(l1);
             mv.visitInsn(ARETURN);
             mv.visitLabel(l2);
             mv.visitFrame(F_SAME1, 0, null, 1, new Object[] {"java/sql/SQLException"});
             mv.visitVarInsn(ASTORE, paramsSize+1);
-            mv.visitTypeInsn(NEW, "javax/ws/rs/WebApplicationException");
+            mv.visitTypeInsn(NEW, "jakarta/ws/rs/WebApplicationException");
             mv.visitInsn(DUP);
             mv.visitVarInsn(ALOAD, paramsSize+1);
-            mv.visitFieldInsn(GETSTATIC, "javax/ws/rs/core/Response$Status", "INTERNAL_SERVER_ERROR", "Ljavax/ws/rs/core/Response$Status;");
-            mv.visitMethodInsn(INVOKESPECIAL, "javax/ws/rs/WebApplicationException", "<init>", "(Ljava/lang/Throwable;Ljavax/ws/rs/core/Response$Status;)V");
+            mv.visitFieldInsn(GETSTATIC, "jakarta/ws/rs/core/Response$Status", "INTERNAL_SERVER_ERROR", "Ljakarta/ws/rs/core/Response$Status;");
+            mv.visitMethodInsn(INVOKESPECIAL, "jakarta/ws/rs/WebApplicationException", "<init>", "(Ljava/lang/Throwable;Ljakarta/ws/rs/core/Response$Status;)V");
             mv.visitInsn(ATHROW);
             mv.visitMaxs(7, paramsSize+2);
             mv.visitEnd();
@@ -651,17 +586,17 @@ public class RestASMBasedWebArchiveBuilder implements RestWarGenerator {
             mv.visitLdcInsn(charSet==null?"":charSet);
             mv.visitInsn(passthroughAuth?ICONST_1:ICONST_0);
             mv.visitInsn(usingReturn?ICONST_1:ICONST_0);
-            mv.visitMethodInsn(INVOKEVIRTUAL, "org/teiid/jboss/rest/"+modelName, "executePost", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lorg/jboss/resteasy/plugins/providers/multipart/MultipartFormDataInput;Ljava/lang/String;ZZ)Ljavax/ws/rs/core/StreamingOutput;");
+            mv.visitMethodInsn(INVOKEVIRTUAL, "org/teiid/jboss/rest/"+modelName, "executePost", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lorg/jboss/resteasy/plugins/providers/multipart/MultipartFormDataInput;Ljava/lang/String;ZZ)Ljakarta/ws/rs/core/StreamingOutput;");
             mv.visitLabel(l1);
             mv.visitInsn(ARETURN);
             mv.visitLabel(l2);
             mv.visitFrame(Opcodes.F_SAME1, 0, null, 1, new Object[] {"java/sql/SQLException"});
             mv.visitVarInsn(ASTORE, 2);
-            mv.visitTypeInsn(NEW, "javax/ws/rs/WebApplicationException");
+            mv.visitTypeInsn(NEW, "jakarta/ws/rs/WebApplicationException");
             mv.visitInsn(DUP);
             mv.visitVarInsn(ALOAD, 2);
-            mv.visitFieldInsn(GETSTATIC, "javax/ws/rs/core/Response$Status", "INTERNAL_SERVER_ERROR", "Ljavax/ws/rs/core/Response$Status;");
-            mv.visitMethodInsn(INVOKESPECIAL, "javax/ws/rs/WebApplicationException", "<init>", "(Ljava/lang/Throwable;Ljavax/ws/rs/core/Response$Status;)V");
+            mv.visitFieldInsn(GETSTATIC, "jakarta/ws/rs/core/Response$Status", "INTERNAL_SERVER_ERROR", "Ljakarta/ws/rs/core/Response$Status;");
+            mv.visitMethodInsn(INVOKESPECIAL, "jakarta/ws/rs/WebApplicationException", "<init>", "(Ljava/lang/Throwable;Ljakarta/ws/rs/core/Response$Status;)V");
             mv.visitInsn(ATHROW);
             mv.visitMaxs(8, 3);
             mv.visitEnd();
@@ -671,7 +606,7 @@ public class RestASMBasedWebArchiveBuilder implements RestWarGenerator {
 
     private void addConsumes(MethodVisitor mv, String contentType) {
         AnnotationVisitor av0;
-        av0 = mv.visitAnnotation("Ljavax/ws/rs/Consumes;", true);
+        av0 = mv.visitAnnotation("Ljakarta/ws/rs/Consumes;", true);
         {
         AnnotationVisitor av1 = av0.visitArray("value");
         av1.visit(null, contentType);
@@ -684,9 +619,9 @@ public class RestASMBasedWebArchiveBuilder implements RestWarGenerator {
         MethodVisitor mv;
         {
             AnnotationVisitor av0;
-            mv = cw.visitMethod(ACC_PUBLIC, "sqlQuery"+context, "(Ljava/lang/String;)Ljavax/ws/rs/core/StreamingOutput;", null, null);
+            mv = cw.visitMethod(ACC_PUBLIC, "sqlQuery"+context, "(Ljava/lang/String;)Ljakarta/ws/rs/core/StreamingOutput;", null, null);
             {
-            av0 = mv.visitAnnotation("Ljavax/ws/rs/Produces;", true);
+            av0 = mv.visitAnnotation("Ljakarta/ws/rs/Produces;", true);
             {
             AnnotationVisitor av1 = av0.visitArray("value");
             av1.visit(null, "application/"+context);
@@ -696,40 +631,30 @@ public class RestASMBasedWebArchiveBuilder implements RestWarGenerator {
             }
             addConsumes(mv, "application/x-www-form-urlencoded");
             {
-            av0 = mv.visitAnnotation("Ljavax/ws/rs/POST;", true);
+            av0 = mv.visitAnnotation("Ljakarta/ws/rs/POST;", true);
             av0.visitEnd();
             }
             {
-            av0 = mv.visitAnnotation("Ljavax/ws/rs/Path;", true);
+            av0 = mv.visitAnnotation("Ljakarta/ws/rs/Path;", true);
             av0.visit("value", "/query");
             av0.visitEnd();
             }
 
             {
-                av0 = mv.visitAnnotation("Lio/swagger/annotations/ApiOperation;", true);
-                av0.visit("value", context);
+                av0 = mv.visitAnnotation("Lio/swagger/v3/oas/annotations/Operation;", true);
+                av0.visit("summary", context);
+                av0.visitEnd();
+            }
+
+
+            {
+                av0 = mv.visitParameterAnnotation(0, "Lio/swagger/v3/oas/annotations/Parameter;", true);
+                av0.visit("description", context);
                 av0.visitEnd();
             }
 
             {
-                av0 = mv.visitAnnotation("Lio/swagger/annotations/ApiResponses;", true);
-                ApiResponse[] array = new ApiResponse[]{};
-                AnnotationVisitor av1 = av0.visitArray("value");
-                for(int i = 0 ; i < array.length ; i ++) {
-                    av1.visit("value", array[i]);
-                }
-                av1.visitEnd();
-                av0.visitEnd();
-            }
-
-            {
-                av0 = mv.visitParameterAnnotation(0, "Lio/swagger/annotations/ApiParam;", true);
-                av0.visit("value", context);
-                av0.visitEnd();
-            }
-
-            {
-            av0 = mv.visitParameterAnnotation(0, "Ljavax/ws/rs/FormParam;", true);
+            av0 = mv.visitParameterAnnotation(0, "Ljakarta/ws/rs/FormParam;", true);
             av0.visit("value", "sql");
             av0.visitEnd();
             }
@@ -745,17 +670,17 @@ public class RestASMBasedWebArchiveBuilder implements RestWarGenerator {
             mv.visitVarInsn(ALOAD, 1);
             mv.visitInsn(context.equals("xml")?ICONST_0:ICONST_1);
             mv.visitInsn(passthroughAuth?ICONST_1:ICONST_0);
-            mv.visitMethodInsn(INVOKEVIRTUAL, "org/teiid/jboss/rest/"+modelName, "executeQuery", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZ)Ljavax/ws/rs/core/StreamingOutput;");
+            mv.visitMethodInsn(INVOKEVIRTUAL, "org/teiid/jboss/rest/"+modelName, "executeQuery", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZ)Ljakarta/ws/rs/core/StreamingOutput;");
             mv.visitLabel(l1);
             mv.visitInsn(ARETURN);
             mv.visitLabel(l2);
             mv.visitFrame(F_SAME1, 0, null, 1, new Object[] {"java/sql/SQLException"});
             mv.visitVarInsn(ASTORE, 2);
-            mv.visitTypeInsn(NEW, "javax/ws/rs/WebApplicationException");
+            mv.visitTypeInsn(NEW, "jakarta/ws/rs/WebApplicationException");
             mv.visitInsn(DUP);
             mv.visitVarInsn(ALOAD, 2);
-            mv.visitFieldInsn(GETSTATIC, "javax/ws/rs/core/Response$Status", "INTERNAL_SERVER_ERROR", "Ljavax/ws/rs/core/Response$Status;");
-            mv.visitMethodInsn(INVOKESPECIAL, "javax/ws/rs/WebApplicationException", "<init>", "(Ljava/lang/Throwable;Ljavax/ws/rs/core/Response$Status;)V");
+            mv.visitFieldInsn(GETSTATIC, "jakarta/ws/rs/core/Response$Status", "INTERNAL_SERVER_ERROR", "Ljakarta/ws/rs/core/Response$Status;");
+            mv.visitMethodInsn(INVOKESPECIAL, "jakarta/ws/rs/WebApplicationException", "<init>", "(Ljava/lang/Throwable;Ljakarta/ws/rs/core/Response$Status;)V");
             mv.visitInsn(ATHROW);
             mv.visitMaxs(6, 3);
             mv.visitEnd();

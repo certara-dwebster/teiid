@@ -18,7 +18,6 @@
 package org.teiid.jboss;
 
 import org.jboss.as.controller.*;
-import org.jboss.as.naming.ManagedReference;
 import org.jboss.as.naming.ManagedReferenceFactory;
 import org.jboss.as.naming.ServiceBasedNamingStore;
 import org.jboss.as.naming.deployment.ContextNames;
@@ -137,7 +136,7 @@ class TransportAdd extends AbstractAddStepHandler {
         if (transport.isLocal() && !isLocalRegistered(transportName)) {
             final ServiceName referenceFactoryServiceName = TeiidServiceNames.localTransportServiceName(transportName).append("reference-factory"); //$NON-NLS-1$
             final ServiceBuilder<?> referenceBuilder = target.addService(referenceFactoryServiceName);
-            Consumer<ManagedReference> referenceConsumer = referenceBuilder.provides(referenceFactoryServiceName);
+            Consumer<ManagedReferenceFactory> referenceConsumer = referenceBuilder.provides(referenceFactoryServiceName);
             Supplier<ClientServiceRegistry> serviceRegistrySupplier = referenceBuilder.requires(TeiidServiceNames.transportServiceName(transportName));
             final ReferenceFactoryService<ClientServiceRegistry> referenceFactoryService = new ReferenceFactoryService<ClientServiceRegistry>(serviceRegistrySupplier, referenceConsumer);
             referenceBuilder.setInstance(referenceFactoryService);
